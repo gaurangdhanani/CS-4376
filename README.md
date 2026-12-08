@@ -13,6 +13,10 @@ java -cp out library.Main
 
 `Main` runs the demo from the slides and prints `[ok]` for each checked rule.
 
+## Tests
+
+JUnit 5 tests are in `test/library/LibraryTest.java`. To run them in IntelliJ or VS Code, mark `src` as the source root and `test` as the test root, add JUnit 5, then run `LibraryTest`.
+
 ## Design-to-code mapping
 
 | Design element | Code |
