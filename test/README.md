@@ -1,37 +1,26 @@
-# Running the JUnit tests
+# Running the tests
 
-The tests are in `test/library/LibraryTest.java` and use JUnit 5. There are 15 tests covering UC1 search, UC2 checkout, UC4 reserve, UC5 cancel, and return.
+The tests are in `test/library/LibraryTest.java`. They are plain Java with a small built-in runner, so you need only the JDK: nothing to download.
 
-The test class is in the same `library` package as the code, so it can use package-private members.
+There are 15 tests, covering UC1 search, UC2 checkout, UC4 reserve, UC5 cancel, and return.
 
-## IntelliJ IDEA
-
-1. Open the `project` folder.
-2. Right-click `src` and choose **Mark Directory as → Sources Root**.
-3. Right-click `test` and choose **Mark Directory as → Test Sources Root**.
-4. Open `LibraryTest.java`. If `org.junit` shows in red, click it, press **Alt+Enter** (Option+Enter on Mac), and choose **Add 'JUnit 5' to classpath**.
-5. Click the green arrow next to `class LibraryTest` and choose **Run 'LibraryTest'**.
-
-## VS Code
-
-1. Install the **Extension Pack for Java**.
-2. Open the `project` folder. If VS Code doesn't pick up the source folders, open the Command Palette and run **Java: Configure Classpath**. Add `src` and `test` as source paths.
-3. Open the **Testing** view (the beaker icon). When VS Code asks to enable a test framework, choose **JUnit Jupiter**.
-4. Click **Run Tests**.
-
-## Command line
-
-Download `junit-platform-console-standalone-1.11.4.jar` from Maven Central into a `lib` folder:
-https://repo1.maven.org/maven2/org/junit/platform/junit-platform-console-standalone/1.11.4/
-
-Then, from the `project` folder:
+From the `project` folder:
 
 ```bash
-javac -d out -cp lib/junit-platform-console-standalone-1.11.4.jar src/library/*.java test/library/*.java
+javac -d out src/library/*.java test/library/*.java
 ```
 
 ```bash
-java -jar lib/junit-platform-console-standalone-1.11.4.jar -cp out --select-class library.LibraryTest
+java -cp out library.LibraryTest
 ```
 
-It should report `15 tests successful`.
+Each test prints `PASS` or `FAIL`, and the run ends with a summary such as `15 passed, 0 failed`. If any test fails, the program exits with code 1.
+
+Lines that start with `NOTICE` are the library's ready-for-pickup messages. They are expected output, not errors.
+
+## Adding a test
+
+1. Write a method in `LibraryTest` that calls `Library` and checks the result with `assertTrue`, `assertFalse`, `assertEquals` or `assertThrows`.
+2. Add a `test("name", LibraryTest::yourMethod);` line in `main`.
+
+Each test starts from fresh data created in `setUp()`.

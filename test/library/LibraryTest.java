@@ -1,18 +1,18 @@
 package library;
 
-import static org.junit.jupiter.api.Assertions.*;
-
 import java.time.LocalDate;
 import java.util.List;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
+import java.util.Objects;
 
-class LibraryTest {
+/**
+ * Plain-Java unit tests: no JUnit or other download needed.
+ * Each test gets fresh data from setUp(). Run main() to execute them all.
+ */
+public class LibraryTest {
     private Library lib;
     private Member alice, bob, cara;
     private Item uml, patterns;
 
-    @BeforeEach
     void setUp() {
         lib = new Library();
         alice = new Member(1, "Alice");
@@ -32,7 +32,6 @@ class LibraryTest {
     private Reservation onlyReservation(Member m) { return m.getReservations().get(0); }
 
     // ---------- UC1 ----------
-    @Test
     void searchMatchesTitleAuthorCategoryIgnoringCase() {
         assertEquals(List.of(uml), lib.searchCatalog("title", "UML"));
         assertEquals(List.of(uml), lib.searchCatalog("Author", "larman"));
@@ -40,66 +39,58 @@ class LibraryTest {
         assertTrue(lib.searchCatalog("title", "dune").isEmpty());
     }
 
-    @Test
     void searchRejectsBlankTermOrUnknownType() {
-        assertThrows(LibraryException.class, () -> lib.searchCatalog("title", " "));
-        assertThrows(LibraryException.class, () -> lib.searchCatalog("isbn", "123"));
+        assertThrows(() -> lib.searchCatalog("title", " "));
+        assertThrows(() -> lib.searchCatalog("isbn", "123"));
     }
 
     // ---------- UC2 ----------
-    @Test
     void checkoutReturnsDueDateAndMarksCopy() {
         LocalDate due = lib.checkOutItem(1, 101);
         assertEquals(LocalDate.now().plusDays(Checkout.LOAN_DAYS), due);
         assertEquals(CopyStatus.CHECKED_OUT, lib.findCopy(101).getStatus());
         assertEquals(1, alice.getCheckouts().size());
-        assertSame(alice, alice.getCheckouts().get(0).getBorrower());
+        assertTrue(alice.getCheckouts().get(0).getBorrower() == alice);
         assertFalse(uml.hasAvailableCopy());
     }
 
-    @Test
     void copyCannotBeCheckedOutTwice() {
         lib.checkOutItem(1, 101);
-        assertThrows(LibraryException.class, () -> lib.checkOutItem(2, 101));
+        assertThrows(() -> lib.checkOutItem(2, 101));
         assertTrue(bob.getCheckouts().isEmpty());
     }
 
-    @Test
     void sixthLoanIsRejected() {
         for (int id = 201; id <= 205; id++) lib.checkOutItem(1, id);
-        assertThrows(LibraryException.class, () -> lib.checkOutItem(1, 206));
+        assertThrows(() -> lib.checkOutItem(1, 206));
         assertTrue(lib.findCopy(206).isAvailable());
     }
 
-    @Test
     void unknownMemberOrCopyIsRejected() {
-        assertThrows(LibraryException.class, () -> lib.checkOutItem(99, 101));
-        assertThrows(LibraryException.class, () -> lib.checkOutItem(1, 999));
+        assertThrows(() -> lib.checkOutItem(99, 101));
+        assertThrows(() -> lib.checkOutItem(1, 999));
     }
 
     // ---------- UC4 ----------
-    @Test
     void reserveUnavailableItemReturnsQueuePosition() {
         lib.checkOutItem(1, 101);
         assertEquals(1, lib.reserveItem(2, 10));
         assertEquals(2, lib.reserveItem(3, 10));
         Reservation r1 = onlyReservation(bob);
         assertEquals(ReservationStatus.PENDING, r1.getStatus());
-        assertSame(r1, uml.getNextReservation());
+        assertTrue(uml.getNextReservation() == r1);
     }
 
-    @Test
     void reserveRejectsAvailableDuplicateOrBorrowedItem() {
-        assertThrows(LibraryException.class, () -> lib.reserveItem(2, 10)); // copy available
+        assertThrows(() -> lib.reserveItem(2, 10)); // copy available
         lib.checkOutItem(1, 101);
         lib.reserveItem(2, 10);
-        assertThrows(LibraryException.class, () -> lib.reserveItem(2, 10)); // duplicate
-        assertThrows(LibraryException.class, () -> lib.reserveItem(1, 10)); // already borrowing
+        assertThrows(() -> lib.reserveItem(2, 10)); // duplicate
+        assertThrows(() -> lib.reserveItem(1, 10)); // already borrowing
         assertEquals(1, uml.getQueue().size());
     }
 
     // ---------- UC5 ----------
-    @Test
     void cancelPendingRemovesFromQueue() {
         lib.checkOutItem(1, 101);
         lib.reserveItem(2, 10);
@@ -108,19 +99,17 @@ class LibraryTest {
         assertEquals(ReservationStatus.CANCELLED, r.getStatus());
         assertTrue(uml.getQueue().isEmpty());
         assertTrue(bob.getReservations().isEmpty());
-        assertThrows(LibraryException.class, () -> lib.cancelReservation(2, r.getReservationId()));
+        assertThrows(() -> lib.cancelReservation(2, r.getReservationId()));
     }
 
-    @Test
     void memberCannotCancelSomeoneElsesReservation() {
         lib.checkOutItem(1, 101);
         lib.reserveItem(2, 10);
         Reservation r = onlyReservation(bob);
-        assertThrows(LibraryException.class, () -> lib.cancelReservation(1, r.getReservationId()));
+        assertThrows(() -> lib.cancelReservation(1, r.getReservationId()));
         assertEquals(ReservationStatus.PENDING, r.getStatus());
     }
 
-    @Test
     void cancelReadyWithEmptyQueueMakesCopyAvailable() {
         lib.checkOutItem(1, 101);
         lib.reserveItem(2, 10);
@@ -130,7 +119,6 @@ class LibraryTest {
         assertEquals(CopyStatus.AVAILABLE, lib.findCopy(101).getStatus());
     }
 
-    @Test
     void cancelReadyPassesHoldToNextInQueue() {
         lib.checkOutItem(1, 101);
         lib.reserveItem(2, 10);
@@ -141,32 +129,87 @@ class LibraryTest {
         assertEquals(CopyStatus.ON_HOLD, lib.findCopy(101).getStatus());
     }
 
-    @Test
     void heldCopyCanOnlyBeCheckedOutByItsHolder() {
         lib.checkOutItem(1, 101);
         lib.reserveItem(2, 10);
         Reservation r = onlyReservation(bob);
         lib.returnItem(101);
-        assertThrows(LibraryException.class, () -> lib.checkOutItem(3, 101));
+        assertThrows(() -> lib.checkOutItem(3, 101));
         lib.checkOutItem(2, 101);
         assertEquals(ReservationStatus.FULFILLED, r.getStatus());
         assertTrue(uml.getQueue().isEmpty());
     }
 
     // ---------- return (supports UC5) ----------
-    @Test
     void returnWithNoQueueMakesCopyAvailable() {
         lib.checkOutItem(1, 101);
         lib.returnItem(101);
         assertTrue(lib.findCopy(101).isAvailable());
         assertTrue(alice.getCheckouts().isEmpty());
-        assertThrows(LibraryException.class, () -> lib.returnItem(101));
+        assertThrows(() -> lib.returnItem(101));
     }
 
-    @Test
     void lateLoanReportsDaysLate() {
         Checkout c = new Checkout(alice, lib.findCopy(101), LocalDate.now().minusDays(Checkout.LOAN_DAYS + 3));
         assertTrue(c.isOverdue());
         assertEquals(3, c.daysLate());
+    }
+
+    // ---------- tiny test runner ----------
+    interface Case { void run(LibraryTest t); }
+
+    private static int passed = 0, failed = 0;
+
+    private static void test(String name, Case c) {
+        LibraryTest t = new LibraryTest();
+        t.setUp();
+        try {
+            c.run(t);
+            passed++;
+            System.out.println("PASS " + name);
+        } catch (AssertionError | RuntimeException e) {
+            failed++;
+            System.out.println("FAIL " + name + ": " + e.getMessage());
+        }
+    }
+
+    public static void main(String[] args) {
+        test("UC1 search by title, author, category", LibraryTest::searchMatchesTitleAuthorCategoryIgnoringCase);
+        test("UC1 blank term or unknown type rejected", LibraryTest::searchRejectsBlankTermOrUnknownType);
+        test("UC2 checkout returns due date", LibraryTest::checkoutReturnsDueDateAndMarksCopy);
+        test("UC2 copy cannot be checked out twice", LibraryTest::copyCannotBeCheckedOutTwice);
+        test("UC2 sixth loan rejected", LibraryTest::sixthLoanIsRejected);
+        test("UC2 unknown member or copy rejected", LibraryTest::unknownMemberOrCopyIsRejected);
+        test("UC4 reserve returns queue position", LibraryTest::reserveUnavailableItemReturnsQueuePosition);
+        test("UC4 invalid reservations rejected", LibraryTest::reserveRejectsAvailableDuplicateOrBorrowedItem);
+        test("UC5 cancel pending removes from queue", LibraryTest::cancelPendingRemovesFromQueue);
+        test("UC5 cannot cancel another member's", LibraryTest::memberCannotCancelSomeoneElsesReservation);
+        test("UC5 cancel ready, empty queue -> available", LibraryTest::cancelReadyWithEmptyQueueMakesCopyAvailable);
+        test("UC5 cancel ready passes hold to next", LibraryTest::cancelReadyPassesHoldToNextInQueue);
+        test("UC2 held copy only for its holder", LibraryTest::heldCopyCanOnlyBeCheckedOutByItsHolder);
+        test("Return with no queue -> available", LibraryTest::returnWithNoQueueMakesCopyAvailable);
+        test("Late loan reports days late", LibraryTest::lateLoanReportsDaysLate);
+        System.out.println("\n" + passed + " passed, " + failed + " failed");
+        if (failed > 0) System.exit(1);
+    }
+
+    // ---------- assertions ----------
+    private static void assertTrue(boolean b) { if (!b) throw new AssertionError("expected true"); }
+
+    private static void assertFalse(boolean b) { if (b) throw new AssertionError("expected false"); }
+
+    private static void assertEquals(Object expected, Object actual) {
+        if (!Objects.equals(expected, actual))
+            throw new AssertionError("expected " + expected + " but was " + actual);
+    }
+
+    /** Passes only if the action throws a LibraryException. */
+    private static void assertThrows(Runnable action) {
+        try {
+            action.run();
+        } catch (LibraryException e) {
+            return;
+        }
+        throw new AssertionError("expected LibraryException but nothing was thrown");
     }
 }

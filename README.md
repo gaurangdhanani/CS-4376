@@ -15,7 +15,17 @@ java -cp out library.Main
 
 ## Tests
 
-JUnit 5 tests are in `test/library/LibraryTest.java`. To run them in IntelliJ or VS Code, mark `src` as the source root and `test` as the test root, add JUnit 5, then run `LibraryTest`.
+Plain-Java tests (no JUnit, nothing to download) are in `test/library/LibraryTest.java`:
+
+```bash
+javac -d out src/library/*.java test/library/*.java
+```
+
+```bash
+java -cp out library.LibraryTest
+```
+
+See [test/README.md](test/README.md).
 
 ## Design-to-code mapping
 
