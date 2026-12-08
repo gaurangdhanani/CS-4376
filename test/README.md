@@ -14,13 +14,25 @@ javac -d out src/library/*.java test/library/*.java
 java -cp out library.LibraryTest
 ```
 
-Each test prints `PASS` or `FAIL`, and the run ends with a summary such as `15 passed, 0 failed`. If any test fails, the program exits with code 1.
+The output is grouped by use case (UC1, UC2, UC4, UC5, then Return). Each test prints what it did and what the system answered, for example:
 
-Lines that start with `NOTICE` are the library's ready-for-pickup messages. They are expected output, not errors.
+```
+=== UC2 Check Out Item ===
+
+- five-loan limit
+  Alice checks out copies 201-205 -> 5 active loans
+  Alice checks out copy 206 -> rejected: Alice already has 5 active loans.
+```
+
+The run ends with `15 of 15 tests behaved as expected.` A broken check prints `!! FAILED: ...` under its test, and the program exits with code 1.
+
+Lines that start with `NOTICE` are the library's ready-for-pickup messages. They are part of the expected output.
+
+Reservation numbers keep counting up across tests, because every reservation in a run gets a new ID.
 
 ## Adding a test
 
-1. Write a method in `LibraryTest` that calls `Library` and checks the result with `assertTrue`, `assertFalse`, `assertEquals` or `assertThrows`.
-2. Add a `test("name", LibraryTest::yourMethod);` line in `main`.
+1. Write a method in `LibraryTest` that calls `Library` and prints what happened with `out(...)`, and checks the result with `assertTrue`, `assertFalse`, `assertEquals` or `expectRejected`.
+2. Add a `test("name", LibraryTest::yourMethod);` line under the right `section(...)` in `main`.
 
 Each test starts from fresh data created in `setUp()`.
