@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
 
-/** A catalog entry. Owns its copies and its FIFO reservation queue (Creator / Information Expert). */
+/** A catalog entry. Owns its copies (composition) and its ordered reservation queue. */
 public class Item {
     private final int itemId;
     private final String title;
@@ -22,20 +22,18 @@ public class Item {
 
     /** Composition: an Item creates and owns its copies. */
     public Copy addCopy(int copyId) {
-        Copy c = new Copy(copyId, this);
+        Copy c = new Copy(copyId);
         copies.add(c);
         return c;
     }
 
-    public boolean hasAvailableCopy() {
-        return copies.stream().anyMatch(Copy::isAvailable);
-    }
+    public boolean hasAvailableCopy() { return copies.stream().anyMatch(Copy::isAvailable); }
 
     public void addReservation(Reservation r) { queue.addLast(r); }
 
     public void removeReservation(Reservation r) { queue.remove(r); }
 
-    /** Next PENDING reservation in queue order, or null. */
+    /** First reservation still waiting for a copy (PENDING), or null. */
     public Reservation getNextReservation() {
         return queue.stream().filter(r -> r.getStatus() == ReservationStatus.PENDING).findFirst().orElse(null);
     }
@@ -45,6 +43,8 @@ public class Item {
         int i = queue.indexOf(r);
         return i < 0 ? -1 : i + 1;
     }
+
+    public boolean hasCopy(Copy c) { return copies.contains(c); }
 
     public long availableCount() { return copies.stream().filter(Copy::isAvailable).count(); }
 

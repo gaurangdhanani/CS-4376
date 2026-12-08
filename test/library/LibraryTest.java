@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 
 class LibraryTest {
     private Library lib;
-    private Member alice, bob;
+    private Member alice, bob, cara;
     private Item uml, patterns;
 
     @BeforeEach
@@ -17,8 +17,10 @@ class LibraryTest {
         lib = new Library();
         alice = new Member(1, "Alice");
         bob = new Member(2, "Bob");
+        cara = new Member(3, "Cara");
         lib.addMember(alice);
         lib.addMember(bob);
+        lib.addMember(cara);
         uml = new Item(10, "Applying UML and Patterns", "Craig Larman", "Software Engineering");
         uml.addCopy(101);
         patterns = new Item(20, "Design Patterns", "Gamma et al.", "Software Engineering");
@@ -27,27 +29,31 @@ class LibraryTest {
         lib.addItem(patterns);
     }
 
+    private Reservation onlyReservation(Member m) { return m.getReservations().get(0); }
+
     // ---------- UC1 ----------
     @Test
     void searchMatchesTitleAuthorCategoryIgnoringCase() {
-        assertEquals(List.of(uml), lib.searchCatalog(SearchType.TITLE, "UML"));
-        assertEquals(List.of(uml), lib.searchCatalog(SearchType.AUTHOR, "larman"));
-        assertEquals(2, lib.searchCatalog(SearchType.CATEGORY, "software").size());
-        assertTrue(lib.searchCatalog(SearchType.TITLE, "dune").isEmpty());
+        assertEquals(List.of(uml), lib.searchCatalog("title", "UML"));
+        assertEquals(List.of(uml), lib.searchCatalog("Author", "larman"));
+        assertEquals(2, lib.searchCatalog("category", "software").size());
+        assertTrue(lib.searchCatalog("title", "dune").isEmpty());
     }
 
     @Test
-    void searchRejectsBlankTerm() {
-        assertThrows(LibraryException.class, () -> lib.searchCatalog(SearchType.TITLE, " "));
+    void searchRejectsBlankTermOrUnknownType() {
+        assertThrows(LibraryException.class, () -> lib.searchCatalog("title", " "));
+        assertThrows(LibraryException.class, () -> lib.searchCatalog("isbn", "123"));
     }
 
     // ---------- UC2 ----------
     @Test
-    void checkoutAssignsDueDateAndMarksCopy() {
-        Checkout c = lib.checkOutItem(1, 101);
-        assertEquals(LocalDate.now().plusDays(Checkout.LOAN_DAYS), c.getDueDate());
-        assertEquals(CopyStatus.CHECKED_OUT, c.getCopy().getStatus());
-        assertEquals(1, alice.activeLoanCount());
+    void checkoutReturnsDueDateAndMarksCopy() {
+        LocalDate due = lib.checkOutItem(1, 101);
+        assertEquals(LocalDate.now().plusDays(Checkout.LOAN_DAYS), due);
+        assertEquals(CopyStatus.CHECKED_OUT, lib.findCopy(101).getStatus());
+        assertEquals(1, alice.getCheckouts().size());
+        assertSame(alice, alice.getCheckouts().get(0).getBorrower());
         assertFalse(uml.hasAvailableCopy());
     }
 
@@ -55,7 +61,7 @@ class LibraryTest {
     void copyCannotBeCheckedOutTwice() {
         lib.checkOutItem(1, 101);
         assertThrows(LibraryException.class, () -> lib.checkOutItem(2, 101));
-        assertEquals(0, bob.activeLoanCount());
+        assertTrue(bob.getCheckouts().isEmpty());
     }
 
     @Test
@@ -73,15 +79,12 @@ class LibraryTest {
 
     // ---------- UC4 ----------
     @Test
-    void reserveUnavailableItemQueuesInOrder() {
+    void reserveUnavailableItemReturnsQueuePosition() {
         lib.checkOutItem(1, 101);
-        Member cara = new Member(3, "Cara");
-        lib.addMember(cara);
-        Reservation r1 = lib.reserveItem(2, 10);
-        Reservation r2 = lib.reserveItem(3, 10);
+        assertEquals(1, lib.reserveItem(2, 10));
+        assertEquals(2, lib.reserveItem(3, 10));
+        Reservation r1 = onlyReservation(bob);
         assertEquals(ReservationStatus.PENDING, r1.getStatus());
-        assertEquals(1, uml.positionOf(r1));
-        assertEquals(2, uml.positionOf(r2));
         assertSame(r1, uml.getNextReservation());
     }
 
@@ -99,7 +102,8 @@ class LibraryTest {
     @Test
     void cancelPendingRemovesFromQueue() {
         lib.checkOutItem(1, 101);
-        Reservation r = lib.reserveItem(2, 10);
+        lib.reserveItem(2, 10);
+        Reservation r = onlyReservation(bob);
         lib.cancelReservation(2, r.getReservationId());
         assertEquals(ReservationStatus.CANCELLED, r.getStatus());
         assertTrue(uml.getQueue().isEmpty());
@@ -110,30 +114,59 @@ class LibraryTest {
     @Test
     void memberCannotCancelSomeoneElsesReservation() {
         lib.checkOutItem(1, 101);
-        Reservation r = lib.reserveItem(2, 10);
+        lib.reserveItem(2, 10);
+        Reservation r = onlyReservation(bob);
         assertThrows(LibraryException.class, () -> lib.cancelReservation(1, r.getReservationId()));
         assertEquals(ReservationStatus.PENDING, r.getStatus());
     }
 
     @Test
     void cancelReadyWithEmptyQueueMakesCopyAvailable() {
-        Checkout c = lib.checkOutItem(1, 101);
-        Reservation r = lib.reserveItem(2, 10);
-        c.close();
-        r.markReady(c.getCopy()); // simulates UC3 return
-        lib.cancelReservation(2, r.getReservationId());
-        assertEquals(CopyStatus.AVAILABLE, c.getCopy().getStatus());
+        lib.checkOutItem(1, 101);
+        lib.reserveItem(2, 10);
+        lib.returnItem(101);
+        assertEquals(CopyStatus.ON_HOLD, lib.findCopy(101).getStatus());
+        lib.cancelReservation(2, onlyReservation(bob).getReservationId());
+        assertEquals(CopyStatus.AVAILABLE, lib.findCopy(101).getStatus());
+    }
+
+    @Test
+    void cancelReadyPassesHoldToNextInQueue() {
+        lib.checkOutItem(1, 101);
+        lib.reserveItem(2, 10);
+        lib.reserveItem(3, 10);
+        lib.returnItem(101);
+        lib.cancelReservation(2, onlyReservation(bob).getReservationId());
+        assertEquals(ReservationStatus.READY, onlyReservation(cara).getStatus());
+        assertEquals(CopyStatus.ON_HOLD, lib.findCopy(101).getStatus());
     }
 
     @Test
     void heldCopyCanOnlyBeCheckedOutByItsHolder() {
-        Checkout c = lib.checkOutItem(1, 101);
-        Reservation r = lib.reserveItem(2, 10);
-        c.close();
-        r.markReady(c.getCopy());
-        assertThrows(LibraryException.class, () -> lib.checkOutItem(1, 101));
+        lib.checkOutItem(1, 101);
+        lib.reserveItem(2, 10);
+        Reservation r = onlyReservation(bob);
+        lib.returnItem(101);
+        assertThrows(LibraryException.class, () -> lib.checkOutItem(3, 101));
         lib.checkOutItem(2, 101);
         assertEquals(ReservationStatus.FULFILLED, r.getStatus());
         assertTrue(uml.getQueue().isEmpty());
+    }
+
+    // ---------- return (supports UC5) ----------
+    @Test
+    void returnWithNoQueueMakesCopyAvailable() {
+        lib.checkOutItem(1, 101);
+        lib.returnItem(101);
+        assertTrue(lib.findCopy(101).isAvailable());
+        assertTrue(alice.getCheckouts().isEmpty());
+        assertThrows(LibraryException.class, () -> lib.returnItem(101));
+    }
+
+    @Test
+    void lateLoanReportsDaysLate() {
+        Checkout c = new Checkout(alice, lib.findCopy(101), LocalDate.now().minusDays(Checkout.LOAN_DAYS + 3));
+        assertTrue(c.isOverdue());
+        assertEquals(3, c.daysLate());
     }
 }

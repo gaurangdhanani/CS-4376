@@ -21,16 +21,18 @@ JUnit 5 tests are in `test/library/LibraryTest.java`. To run them in IntelliJ or
 
 | Design element | Code |
 |---|---|
-| UC1 searchCatalog | `Library.searchCatalog(SearchType, String)` |
-| UC2 checkOutItem | `Library.checkOutItem(memberId, copyId)` → `Member.canBorrow()`, `Copy.isAvailable()`, `Reservation.markFulfilled()` (held copy), `new Checkout` → `calcDueDate()`, `Copy.markCheckedOut()`, `Member.addCheckout(c)` |
-| UC4 reserveItem | `Library.reserveItem(memberId, itemId)` → `Item.hasAvailableCopy()`, `Member.canReserve(item)`, `Item.addReservation(r)`, `Item.positionOf(r)` |
-| UC5 cancelReservation | `Library.cancelReservation(memberId, reservationId)` → `Reservation.cancel()`, held copy → `Item.getNextReservation().markReady(copy)` or `Copy.markAvailable()` |
-| Controller (GRASP) | `Library` |
-| Information Expert | `Copy` (status), `Checkout` (dates), `Item` (copies, queue), `Member` (loans) |
-| Creator | `Item.addCopy` creates `Copy` (composition) |
+| UC1 searchCatalog | `Library.searchCatalog(String type, String term) : List<Item>` with type `title`, `author` or `category` |
+| UC2 checkOutItem | `Library.checkOutItem(memberId, copyId) : LocalDate` (due date) → `Member.canBorrow()`, `Copy.isAvailable()`, opt held copy → `Reservation.markFulfilled()`, `new Checkout(m, cp)` → `calcDueDate()`, `Copy.markCheckedOut()`, `Member.addCheckout(c)` |
+| UC4 reserveItem | `Library.reserveItem(memberId, itemId) : int` (queue position) → `Item.hasAvailableCopy()`, `Member.canReserve(it)`, `new Reservation(m, it)`, `Item.addReservation(r)`, `Member.addReservation(r)`, `Item.positionOf(r)` |
+| UC5 cancelReservation | `Library.cancelReservation(memberId, reservationId)` → `Reservation.cancel()`; a READY hold goes to `Item.getNextReservation().markReady()` or `Copy.markAvailable()` |
+| Return (supports UC5) | `Library.returnItem(copyId)` → `findActiveCheckout`, `Checkout.getBorrower()/getCopy()/close()/daysLate()`, `notifyOverdue`, `Member.removeCheckout(c)`, `findItemOf(cp)`, `getNextReservation()` → `markOnHold()`/`markReady()`/`notifyReady` or `markAvailable()` |
+| «controller» | `Library` |
+| Information Expert | `Copy` (status), `Checkout` (dates, borrower), `Item` (copies, queue), `Member` (loans) |
+| Creator / composition | `Item.addCopy` creates its `Copy` objects |
 
 ## Assumptions
 
 - Loan period is 14 days (the report leaves it open).
-- `Reservation` keeps a `heldCopy` reference, so cancelling a READY hold knows which copy to release. It is not drawn in the class diagram.
-- Return (UC3) and renew (UC6) are out of scope; the demo simulates a return with `Checkout.close()` and `Reservation.markReady(copy)`.
+- Copies of the same item are interchangeable. A member with a READY reservation can check out any ON_HOLD copy of that item, and cancelling a READY reservation releases one ON_HOLD copy.
+- `notifyOverdue` and `notifyReady` print to the console in place of a notification service.
+- `returnItem` is implemented because a copy can only be put on hold through a return. `renewItem` (UC6) is not implemented.
