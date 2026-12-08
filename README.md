@@ -15,17 +15,7 @@ java -cp out library.Main
 
 ## Tests
 
-Plain-Java tests (no JUnit, nothing to download) are in `test/library/LibraryTest.java`:
-
-```bash
-javac -d out src/library/*.java test/library/*.java
-```
-
-```bash
-java -cp out library.LibraryTest
-```
-
-See [test/README.md](test/README.md).
+JUnit 5 tests are in `test/library/LibraryTest.java`, with one group per use case. Run them from IntelliJ or VS Code. See [test/README.md](test/README.md).
 
 ## Design-to-code mapping
 
