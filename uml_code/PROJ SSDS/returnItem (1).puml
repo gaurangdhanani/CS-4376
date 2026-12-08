@@ -1,0 +1,68 @@
+@startuml ReturnItem
+' Shared style: plain black-and-white UML, as in the L15/L16 lecture slides
+skinparam style strictuml
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam roundCorner 0
+skinparam sequenceMessageAlign left
+skinparam ParticipantPadding 18
+skinparam noteBackgroundColor white
+skinparam noteBorderColor black
+skinparam classAttributeIconSize 0
+hide footbox
+
+actor ": Library Member" as U
+participant ": Library" as L
+participant "c : Checkout" as C
+participant "m : Member" as M
+participant "cp : Copy" as P
+participant "it : Item" as I
+participant "r : Reservation" as R
+
+U -> L ++ : returnItem(copyId)
+
+' Library only receives copyId, so it must look up the loan first
+L -> L ++ : c = findActiveCheckout(copyId)
+deactivate L
+L -> C ++ : m = getBorrower()
+deactivate C
+L -> C ++ : cp = getCopy()
+deactivate C
+
+' Close the loan: records return date, status = Returned
+L -> C ++ : close()
+deactivate C
+L -> C ++ : days = daysLate()
+deactivate C
+
+opt days > 0
+  L -> L ++ : notifyOverdue(m, days)
+  deactivate L
+end
+
+L -> M ++ : removeCheckout(c)
+deactivate M
+
+' Copy -> Item is not navigable in the DCD, so Library finds the Item
+L -> L ++ : it = findItemOf(cp)
+deactivate L
+L -> I ++ : r = getNextReservation()
+deactivate I
+
+alt r != null
+  L -> P ++ : markOnHold()
+  deactivate P
+  L -> R ++ : markReady()
+  deactivate R
+  L -> L ++ : notifyReady(r)
+  deactivate L
+else else
+  L -> P ++ : markAvailable()
+  deactivate P
+end
+
+L --> U -- : return confirmation
+
+@enduml

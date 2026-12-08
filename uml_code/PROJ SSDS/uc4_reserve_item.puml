@@ -1,0 +1,20 @@
+@startuml
+title SSD – UC4 Reserve Item
+actor "Library Member" as M
+participant ":LibrarySystem" as S
+
+M -> S : reserveItem(memberId, itemId)
+alt member not found
+  S --> M : error: invalid member
+else item not found
+  S --> M : error: item not found
+else a copy is currently available
+  S --> M : error: copy available (member may call checkOutItem)
+else member already has a reservation for this item
+  S --> M : existingReservation [reservationId, queuePosition]
+else member has a copy of this item checked out
+  S --> M : error: member already has this item
+else reservation created
+  S --> M : reservation [reservationId, title, queuePosition]
+end
+@enduml

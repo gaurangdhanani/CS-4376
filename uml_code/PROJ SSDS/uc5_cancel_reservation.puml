@@ -1,0 +1,21 @@
+@startuml
+title SSD – UC5 Cancel Reservation
+actor "Library Member" as M
+participant ":LibrarySystem" as S
+actor "Next Member in Queue" as N
+
+M -> S : viewReservations(memberId)
+alt member not found
+  S --> M : error: invalid member
+end
+
+M -> S : cancelReservation(memberId, reservationId)
+alt reservation not found or not active
+  S --> M : error: no active reservation
+else reservation cancelled
+  S --> M : cancellationConfirmation [reservationId, title]
+  opt cancelled reservation was Ready and another member is next
+    S ->> N : notifyItemReady(title, copyId)
+  end
+end
+@enduml

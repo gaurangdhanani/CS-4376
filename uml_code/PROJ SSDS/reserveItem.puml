@@ -1,0 +1,40 @@
+@startuml ReserveItem
+' Shared style: plain black-and-white UML, as in the L15/L16 lecture slides
+skinparam style strictuml
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam roundCorner 0
+skinparam sequenceMessageAlign left
+skinparam ParticipantPadding 18
+skinparam noteBackgroundColor white
+skinparam noteBorderColor black
+skinparam classAttributeIconSize 0
+hide footbox
+
+actor ": Library Member" as U
+participant ": Library" as L
+participant "it : Item" as I
+participant "m : Member" as M
+
+U -> L ++ : reserveItem(memberId, itemId)
+L -> I ++ : avail = hasAvailableCopy()
+deactivate I
+L -> M ++ : ok = canReserve(it)
+deactivate M
+
+create "r : Reservation" as R
+L --> R ++ : create(m, it)
+deactivate R
+
+L -> I ++ : addReservation(r)
+deactivate I
+L -> M ++ : addReservation(r)
+deactivate M
+L -> I ++ : pos = positionOf(r)
+deactivate I
+L --> U -- : queue position (pos)
+
+
+@enduml

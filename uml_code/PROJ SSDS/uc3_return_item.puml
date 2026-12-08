@@ -1,0 +1,21 @@
+@startuml
+title SSD – UC3 Return Item
+actor "Library Member" as M
+participant ":LibrarySystem" as S
+actor "Next Member in Queue" as N
+
+M -> S : returnItem(copyId)
+alt copy not found
+  S --> M : error: copy not found
+else copy has no active checkout
+  S --> M : error: copy is not checked out
+else return recorded
+  S --> M : returnConfirmation [title, returnDate]
+  opt item returned after due date
+    S ->> M : notifyOverdue(title, daysLate)
+  end
+  opt a pending reservation exists for the item
+    S ->> N : notifyItemReady(title, copyId)
+  end
+end
+@enduml

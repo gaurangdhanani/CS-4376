@@ -1,0 +1,16 @@
+@startuml
+title SSD – UC6 Renew Checked-Out Item
+actor "Library Member" as M
+participant ":LibrarySystem" as S
+
+M -> S : renewItem(memberId, copyId)
+alt member does not have this copy checked out
+  S --> M : error: copy not checked out by member
+else outstanding reservation exists
+  S --> M : error: renewal rejected, item reserved [currentDueDate]
+else item is overdue
+  S --> M : error: renewal rejected, item overdue [currentDueDate]
+else renewal allowed
+  S --> M : renewal [title, newDueDate, renewalCount]
+end
+@enduml

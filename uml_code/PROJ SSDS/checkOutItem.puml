@@ -1,0 +1,47 @@
+@startuml CheckOutItem
+' Shared style: plain black-and-white UML, as in the L15/L16 lecture slides
+skinparam style strictuml
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam roundCorner 0
+skinparam sequenceMessageAlign left
+skinparam ParticipantPadding 18
+skinparam noteBackgroundColor white
+skinparam noteBorderColor black
+skinparam classAttributeIconSize 0
+hide footbox
+
+actor ": Library Member" as U
+participant ": Library" as L
+participant "m : Member" as M
+participant "cp : Copy" as P
+participant "it : Item" as I
+participant "r : Reservation" as R
+
+U -> L ++ : checkOutItem(memberId, copyId)
+L -> M ++ : ok = canBorrow()
+deactivate M
+L -> P ++ : avail = isAvailable()
+deactivate P
+
+opt copy is On Hold for this member
+  L -> I ++ : r = getNextReservation()
+  deactivate I
+  L -> R ++ : markFulfilled()
+  deactivate R
+end
+
+create "c : Checkout" as C
+L --> C ++ : create(m, cp)
+C -> C ++ : calcDueDate()
+deactivate C
+deactivate C
+
+L -> P ++ : markCheckedOut()
+deactivate P
+L -> M ++ : addCheckout(c)
+deactivate M
+L --> U -- : dueDate
+@enduml

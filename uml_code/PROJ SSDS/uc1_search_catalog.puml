@@ -1,0 +1,19 @@
+@startuml
+title SSD – UC1 Search Library Catalog
+actor "Library Member" as M
+participant ":LibrarySystem" as S
+
+M -> S : searchCatalog(searchType, searchTerm)
+alt search term is empty
+  S --> M : error: search term required
+else no matching items
+  S --> M : emptyResult
+else matching items found
+  S --> M : results [itemId, title, creator, itemType, availableCopies]
+end
+
+opt member selects an item
+  M -> S : getItemDetails(itemId)
+  S --> M : itemDetails [copies (copyId, status, dueDate), reservationCount]
+end
+@enduml

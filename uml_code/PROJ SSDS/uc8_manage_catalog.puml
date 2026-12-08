@@ -1,0 +1,32 @@
+@startuml
+title SSD – UC8 Manage Catalog
+actor "Librarian" as L
+participant ":LibrarySystem" as S
+
+== Add entry ==
+L -> S : addCatalogEntry(title, creator, itemType, numCopies)
+alt identical item already exists
+  S --> L : duplicateFound [itemId, title, creator, itemType]
+end
+
+== Modify entry ==
+L -> S : modifyCatalogEntry(itemId, title, creator, itemType)
+alt item not found
+  S --> L : error: item not found
+end
+
+L -> S : removeCopy(copyId)
+alt copy not found
+  S --> L : error: copy not found
+else copy is checked out or on hold
+  S --> L : error: copy in use
+end
+
+== Remove entry ==
+L -> S : removeCatalogEntry(itemId)
+alt item not found
+  S --> L : error: item not found
+else copies checked out or reserved
+  S --> L : error: removal refused [blockingCheckouts, blockingReservations]
+end
+@enduml

@@ -1,0 +1,18 @@
+@startuml
+title SSD – UC2 Check Out Item
+actor "Library Member" as M
+participant ":LibrarySystem" as S
+
+M -> S : checkOutItem(memberId, copyId)
+alt member not found
+  S --> M : error: invalid member
+else copy not found
+  S --> M : error: copy not found
+else copy unavailable (checked out, or on hold for another member)
+  S --> M : error: copy unavailable (member may call reserveItem)
+else member already has 5 items checked out
+  S --> M : error: borrowing limit reached
+else checkout allowed (copy available, or on hold for this member)
+  S --> M : checkout [title, copyId, dueDate, overdueWarning]
+end
+@enduml

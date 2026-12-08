@@ -1,0 +1,11 @@
+@startuml
+title SSD – UC7 View Borrowing Activity
+actor "Library Member" as M
+participant ":LibrarySystem" as S
+
+M -> S : viewBorrowingActivity(memberId)
+alt member not found
+  S --> M : error: invalid member
+end
+S --> M : activity [currentLoans (title, dueDate, overdue), checkoutHistory, reservations (title, status, queuePosition)]
+@enduml

@@ -1,0 +1,33 @@
+@startuml
+left to right direction
+actor "Library Member" as M
+actor "Librarian" as L
+actor "System Clock" as C <<supporting>>
+actor "Notification Service" as N <<supporting>>
+rectangle "Library Management System" {
+  usecase "Search Catalog" as UC1
+  usecase "Check Out Item" as UC2
+  usecase "Return Item" as UC3
+  usecase "Reserve Item" as UC4
+  usecase "Cancel Reservation" as UC5
+  usecase "Renew Item" as UC6
+  usecase "View Borrowing Activity" as UC7
+  usecase "Manage Catalog" as UC8
+  usecase "Handle Reservation Queue" as UCQ
+}
+M --> UC1
+M --> UC2
+M --> UC3
+M --> UC4
+M --> UC5
+M --> UC6
+M --> UC7
+L --> UC8
+UC3 .> UCQ : <<include>>
+UC5 .> UCQ : <<include>>
+UC2 --> C
+UC3 --> C
+UC6 --> C
+UC3 --> N
+UC5 --> N
+@enduml
